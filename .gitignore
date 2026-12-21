@@ -1,0 +1,26 @@
+# Local launchers, development tools and tests
+/Pelaa.cmd
+/server.js
+/*.cjs
+node_modules/
+
+# Browser screenshots, logs and temporary files
+/menu[0-9]*.png
+/test[0-9]*.png
+*.log
+/tmp/
+
+# Publish only the finished scoring guide
+/output/*
+!/output/pdf/
+/output/pdf/*
+!/output/pdf/Mahjong-pistelasku.pdf
+
+# Local settings and credentials
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
