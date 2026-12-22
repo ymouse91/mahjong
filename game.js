@@ -372,6 +372,14 @@ function plan(g){
 // Zung Jung v3.3, Alan Kwan. Rule references and credits in the in-game guide.
 // Keys double as the identifiers used by the scoring tests and guide.
 function isZJ(g){return g?.rules==='zj'}
+const zjSeries={
+ sequences:'1.1',closed:'1.2',middle:'1.3',mixed:'2.1',pure:'2.1',gates:'2.2',
+ value:'3.1',smallDragons:'3.2',bigDragons:'3.2',wind2:'3.3',wind3:'3.3',windPair:'3.3',wind4:'3.3',honors:'3.4',
+ allPungs:'4.1',hidden2:'4.2',hidden3:'4.2',hidden4:'4.2',kong1:'4.3',kong2:'4.3',kong3:'4.3',kong4:'4.3',
+ identical2:'5.1',double:'5.1',identical3:'5.1',identical4:'5.1',across:'6.1',similarPair:'6.2',similar:'6.2',
+ straight:'7.1',run3:'7.2',run4:'7.2',edgeMixed:'8.1',edgePure:'8.1',outerMixed:'8.1',outerPure:'8.1',
+ finalDraw:'9.1',finalDiscard:'9.1',supplement:'9.2',rob:'9.3',heaven:'9.4',earth:'9.4',orphans:'10.1',pairs:'10.2'
+}
 const zjPatterns={
  sequences:['Neljä suoraa',5],closed:['Suljettu tavallinen käsi',5],middle:['Vain numeroita 2–8',5],
  mixed:['Yksi maa ja arvolaattoja',40],pure:['Vain yksi maa',80],gates:['Yhdeksän porttia',480],

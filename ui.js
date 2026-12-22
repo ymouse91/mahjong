@@ -181,7 +181,7 @@ function zjGuide(){
  <p>Voittoon saa ottaa laatan keneltä tahansa myös suoraan tai pariin. Voitto ohittaa muut huudot, sitten pung ja kong ohittavat chow’n. Tasatilanteessa lähin vuorojärjestyksessä voittaa. Viimeisen poisheiton saa vain voittoon.</p>
  <p>Oman noston jälkeen voit ilmoittaa neljä samaa suljetuksi kongiksi tai täydentää avoimen pungin kongiksi. Vastustaja voi ryöstää täydennyslaatan voittoon. Suljettua kongia ei voi ryöstää.</p></details>
  <details><summary>Pisteet ja maksut</summary>
- <p>Valitaan arvokkain yksittäinen ryhmittely. Eri sarjojen pisteet lasketaan yhteen. Samasta sarjasta, kuten tuulikuvioista, kongien määristä tai piilokolmosista, saa vain parhaan bonuksen. Oma tuuli ja jokainen lohikäärmekolmonen antavat lisäksi kukin 10 pistettä.</p>
+ <p>Valitse arvokkain ryhmittely ja laske eri sarjojen pisteet yhteen. Samasta sarjasta saat vain arvokkaimman kuvion. Poikkeus on sarja 3.1. Jokainen oman tuulen tai lohikäärmeen kolmonen tai kong antaa 10 pistettä myös osana suurempaa kuviota. Kolmesta lohikäärmekolmosesta saat vähintään 130 + 30 = 160 pistettä.</p>
  <div class="example">${[[31,31,31],[32,32,32],[0,1,2],[11,12,13],[33,33]].map(a=>'<span class="group">'+tiles(a)+'</span>').join('')}</div>
  <p>Esimerkiksi kaksi avointa lohikäärmekolmosta ja kolmannen pari tuottavat tässä 40 + 10 + 10 eli 60 pistettä. Voittaja saa 3 × 60 eli 180 pistettä.</p>
  <p>Yhdistelmän katto on 320 pistettä. Jos yksittäinen kuvio on vähintään 320 pisteen arvoinen, vain arvokkain tällainen kuvio lasketaan.</p>
@@ -189,9 +189,15 @@ function zjGuide(){
  <p><b>Voitto poisheitolla</b> yli 25 pisteen kädellä tarkoittaa, että kaksi muuta maksaa 25 kumpikin ja vastuupelaaja loput. Esimerkin 180 pisteestä hänen osuutensa on 130. Kongin ryöstö käsitellään poisheittona.</p>
  <p><b>Maksuvastuu.</b> Tarkastelu alkaa voittajan edellisestä poisheitosta, se mukaan lukien. Ensimmäisenä saman laatan tuona aikana heittänyt vastaa lisämaksusta. Jos se oli voittaja itse, kaikki maksavat yhtä paljon. Tasapelissä kukaan ei maksa.</p></details>
  <details><summary>Kaikki 44 pistekuviota</summary>
- ${sections.map(([name,keys])=>'<h3>'+name+'</h3>'+keys.split(' ').map(k=>row(...zjPatterns[k])).join('')).join('')}
+ <p>Rivin alussa on sarjan numero. Laske samasta sarjasta vain arvokkain kuvio. Sarjassa 3.1 jokainen pisteisiin oikeuttava ryhmä lasketaan erikseen.</p>
+ ${sections.map(([name,keys])=>'<h3>'+name+'</h3>'+keys.split(' ').map(k=>{
+  const [title,points]=zjPatterns[k]
+  const description=k==='double'?'Kaksi paria samanlaisia suoria. Parit saavat olla eri maista.':k==='finalDraw'?'Voitto itse nostetulla muurin viimeisellä käytettävissä olevalla laatalla.':title
+  return row('<strong>'+zjSeries[k]+'</strong> · '+description,points)
+ }).join('')).join('')}
  <p>Kong lasketaan myös kolmoseksi. Poisheitolla valmistuva kolmonen on avoin. Voitto poisheitolla ei kuitenkaan vie suljetun käden pisteitä. Erikoiskädet eivät saa suljetun käden pisteitä.</p>
- <p>Seitsemässä parissa neljä samaa voi olla kaksi paria. Kolmessatoista orvossa on jokaisen maan 1 ja 9, kaikki seitsemän arvolaattaa ja yksi näistä uudelleen. Yhdeksän porttia edellyttää, että kädessä on ennen voittoa 1112345678999 samaa maata ja voittolaatta on samaa maata.</p>
+ <p>Seitsemässä parissa neljä samaa voi olla kaksi paria. Voit lisätä kuviot, jotka eivät vaadi suoria, kolmosia tai kongeja. Esimerkiksi seitsemän paria pelkistä numeroista 2–8 antaa 30 + 5 = 35 pistettä.</p>
+ <p>Kolmessatoista orvossa on jokaisen maan 1 ja 9, kaikki seitsemän arvolaattaa ja yksi näistä uudelleen. Yhdeksän porttia edellyttää, että kädessä on ennen voittoa 1112345678999 samaa maata ja voittolaatta on samaa maata.</p>
  <p>Taivaan siunaus tarkoittaa voittoa idän alkuperäisillä 14 laatalla. Maan siunaus tarkoittaa voittoa idän ensimmäisellä poisheitolla. Kumpikaan ei päde kongin jälkeen.</p></details>
  <p>Alan Kwan · Zung Jung 3.3 · <a target="_blank" rel="noopener" href="https://www.zj-mahjong.info/zj33_rules_eng.html">Säännöt</a> · <a target="_blank" rel="noopener" href="https://www.zj-mahjong.info/zj33_patterns_eng.html">Pistekuviot</a></p></article>`
 }
