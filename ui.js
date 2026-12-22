@@ -1,5 +1,10 @@
 const $=id=>document.getElementById(id)
-const readMatch=key=>JSON.parse(localStorage.getItem(key)||'null')
+const aiNames=['Nipa','Otso','Sylvi']
+function readMatch(key){
+ const match=JSON.parse(localStorage.getItem(key)||'null')
+ match?.players.filter(p=>p.ai).forEach((p,i)=>{p.name=aiNames[i]})
+ return match
+}
 const saveKey=match=>isZJ(match)?'zj1':'hk1'
 const initialMatch=readMatch(localStorage.lastMahjong==='zj1'?'zj1':'hk1')
 let g=initialMatch,view=0,selected=-1,timer,context,muted=localStorage.mute==='yes',locked=false
@@ -36,7 +41,7 @@ function dealLabel(g){
 function start(n,minFan=3,warnings=true,difficulty='normal',dealLimit=0,rules='hk'){
  document.body.classList.remove('home')
  view=0;locked=false
- g=deal({rules,minFan,warnings,difficulty,dealLimit:rules==='zj'?(dealLimit||16):dealLimit,dealer:0,round:0,players:Array.from({length:4},(_,i)=>({name:i<n?n===1?'Sinä':'Pelaaja '+(i+1):['','Aino','Leo','Mika'][i],ai:i>=n,pts:0}))})
+ g=deal({rules,minFan,warnings,difficulty,dealLimit:rules==='zj'?(dealLimit||16):dealLimit,dealer:0,round:0,players:Array.from({length:4},(_,i)=>({name:i<n?n===1?'Sinä':'Pelaaja '+(i+1):aiNames[i-n],ai:i>=n,pts:0}))})
  update()
 }
 function setup(force=false){
