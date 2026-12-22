@@ -261,10 +261,11 @@ function home(){
  <h1>Mahjong</h1><div class="ornament">Hongkong</div>
  <div class="displayTiles" aria-hidden="true">${[9,4,31,25,32].map((t,j)=>`<div style="--j:${j-2}">${tile(t)}</div>`).join('')}</div>
  ${saved?'<button id="continue" class="primary">Jatka peliä</button>':''}
- <button id="begin" class="${saved?'secondary':'primary'}">Uusi peli</button>
- <div class="meta">${saved?dealLabel(g)+' · '+minimum(g)+' fan'+(humanCount()<4?' · '+levels[g.difficulty??'easy']:''):'4 pelaajaa  ◆  0–3 tekoälyä'}</div>
+ <button id="begin" class="${saved?'secondary':'primary'}">Mahjong · 4 pelaajaa</button><button id="soloBegin" class="secondary">Mahjong-pasianssi</button>
+ <div class="meta">${saved?dealLabel(g)+' · '+minimum(g)+' fan'+(humanCount()<4?' · '+levels[g.difficulty??'easy']:''):'Hongkong  ◆  Pasianssi'}</div>
  </section>`
  $('begin').onclick=()=>setup()
+ $('soloBegin').onclick=openSolitaire
  $('rulesHome').onclick=()=>$('help').click()
  if(saved)$('continue').onclick=()=>{
   document.body.classList.remove('home')
@@ -275,5 +276,3 @@ function home(){
 
 document.querySelector('header h1').onclick=home
 home()
-
-

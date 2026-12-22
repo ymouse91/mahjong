@@ -247,3 +247,69 @@ dialog:has(.guide){width:min(590px,95vw);padding:0 24px 18px}
 .guide h2{position:sticky;top:0;background:#0b3933;padding:18px 0 12px;margin:0;z-index:1}
 dialog:has(.guide) #close{position:sticky;float:right;top:12px;right:0;z-index:2;background:#184940}
 @media(max-width:480px){dialog:has(.guide){padding-inline:15px}.guide{font-size:15px}.guide h2{font-size:24px}}
+
+/* Mahjong solitaire */
+.cover button{width:clamp(245px,38vmin,390px)}
+.cover .displayTiles{margin:1vh 0}
+.cover:has(#continue){--d:min(14.8vw,12vh,140px)}
+#welcome.soloMenu{padding:max(15px,env(safe-area-inset-top)) 2vw max(15px,env(safe-area-inset-bottom));background-attachment:fixed}
+.soloChooser{width:min(100%,1080px);background:#062f2bf7;color:#fff4d8;border:1px solid #e8c38b;border-radius:20px;box-shadow:0 12px 40px #32190466;padding:clamp(14px,2.4vw,32px)}
+.soloHead,.soloLine,.soloOptions,.soloBar,.soloCounts,.soloExamples{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.soloHead h2{font-size:clamp(22px,3vw,36px);text-align:center}
+.soloLine{margin:14px 0 10px}
+.soloLine h3{margin:0;cursor:auto;font:normal 21px Georgia;color:#f1ddba}
+#welcome.soloMenu button,#welcome.soloGame button:not(.stone){border-color:#e4c38470;box-shadow:none}
+.soloGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.soloGrid button{display:grid;justify-items:center;gap:4px;padding:12px 3px;background:linear-gradient(#115b4e,#0a4239)}
+.soloGrid svg{width:98%;height:clamp(74px,13vh,152px);filter:drop-shadow(0 3px 3px #002c27)}
+.soloGrid strong{font:normal clamp(18px,2vw,24px) Georgia;color:#fff1cf}
+.soloGrid b{color:#ffcf77}
+.soloGrid span{font-size:14px}
+.soloGrid small{font-weight:400;color:#d4e5dc;font-size:13px}
+#welcome .soloGrid button[aria-pressed=true]{border-color:#ffe197;background:linear-gradient(#237d67,#0e594b);box-shadow:inset 0 0 0 2px #ffd376}
+.soloOptions{flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:18px;font-size:15px}
+.soloOptions label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.soloOptions input{accent-color:#e3ba71;width:18px;height:18px}
+#guaranteeNote{font-size:14px;color:#bfd6cb;text-align:center;margin:10px 0 14px}
+#soloStart,.continueSolo{display:block;margin:auto;min-width: min(100%,280px);font-size:18px;padding:13px}
+.continueSolo{margin-top:12px;background:#156350;color:#fff0c4}
+#welcome.soloGame{height:100dvh;min-height:0;display:grid;grid-template-rows:auto auto 1fr auto auto;grid-template-columns:100%;padding:max(12px,env(safe-area-inset-top)) 2vw max(14px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#1a795e,#095244 64%,#062f2b);color:#fff4d8}
+.soloGame .soloHead{width:100%}
+.soloCounts{gap:4vw;padding:9px 0 4px;color:#f4d293;font-variant-numeric:tabular-nums}
+#soloField{display:grid;place-items:center;min-height:0;width:100%;height:100%}
+#soloStack{position:relative;isolation:isolate}
+#welcome button.stone{position:absolute;padding:0;border:0;border-radius:9%;width:var(--unit);height:calc(var(--unit)*1.35);margin:0;box-shadow:none;background:none;transition:none;transform:none;filter:none;--d:calc(var(--unit)*.975);font-size:var(--unit);line-height:0}
+.stone .tile{height:1.324em;position:absolute;left:0;top:0;overflow:hidden;border-radius:.09em;box-shadow:inset 0 0 0 .022em #fff7da,.032em .045em 0 #c6a667,.065em .09em 0 #338873,.105em .143em 0 #085346,.12em .17em .1em #001d1aca;pointer-events:none}
+.stone.dim .tile{filter:brightness(.7) saturate(.72)}
+.stone.covered .tile{background:#e2c698}
+.stone.covered svg{visibility:hidden}
+.stone.marked .tile{background:#ffdf80;outline:.06em solid #ffb329;outline-offset:-.04em;transform:translateY(-.05em)}
+.stone:focus-visible .tile{outline:.06em solid #6be6ff}
+@media(hover:hover){.stone[tabindex="0"]:hover .tile{filter:brightness(1.09);outline:.04em solid #fff3a4}}
+#soloMessage{text-align:center;padding:6px 0 12px;color:#ebead4;font-size:15px}
+.soloBar button{background:#08382f;min-width:95px}
+.soloBar button:disabled{opacity:.5}
+.soloCancel{width:100%;margin-top:12px}
+.soloExamples{--d:32px;justify-content:flex-end;margin-bottom:10px}
+@media(max-width:720px){
+ .soloGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .soloGrid svg{height:76px}
+ .soloGrid small{font-size:11px}
+ .soloGrid span{font-size:12px}
+ .soloHead button,.soloLine button,.soloBar button{min-width:0;padding:10px;font-size:14px}
+ .soloHead h2,.soloLine h3{font-size:18px}
+ .soloMenu .soloHead h2{max-width:145px}
+ .soloBar,.soloHead{gap:5px}
+ .soloBar button{padding:10px 8px}
+ .soloCounts,#soloMessage{font-size:13px}
+ .soloOptions{justify-content:flex-start;font-size:14px}
+ .continueSolo{font-size:15px}
+}
+@media(max-height:550px){
+ #welcome.soloGame{padding:4px 1vw}
+ .soloGame .soloHead button,.soloBar button{padding:6px 12px;font-size:14px}
+ .soloGame .soloHead h2{font-size:20px}
+ .soloCounts{padding:2px 0;font-size:13px}
+ #soloMessage{padding:1px 0 4px;font-size:12px}
+ .cover:has(#continue){--d:9vh}
+}
