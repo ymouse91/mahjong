@@ -10,11 +10,12 @@ node_modules/
 *.log
 /tmp/
 
-# Publish only the finished scoring guide
+# Publish only the finished scoring guides
 /output/*
 !/output/pdf/
 /output/pdf/*
 !/output/pdf/Mahjong-pistelasku.pdf
+!/output/pdf/Zung-Jung-pistelasku.pdf
 
 # Local settings and credentials
 .env

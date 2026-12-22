@@ -334,3 +334,12 @@ dialog:has(#rules) select{padding:8px 10px;margin:5px 0 8px}
 dialog:has(#rules) #start{margin-top:5px}
 dialog:has(#rules) #level{margin-bottom:8px}
 .guide #otherRules{margin-top:10px}
+.homeGuides em{font-style:normal}
+@media(max-width:680px),(max-height:550px){
+ .homeGuides em{display:none}
+ .homeGuides{gap:5px}
+ .homeGuides a,#rulesHome{padding:10px 6px;font-size:12px;gap:4px;white-space:nowrap}
+ .homeGuides small{font-size:9px;padding:3px}
+}
+@media(max-width:360px){.homeGuides a,#rulesHome{font-size:11px}}
+@media(max-height:550px){.homeGuides a,#rulesHome{padding:6px}}

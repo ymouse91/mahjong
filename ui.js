@@ -326,7 +326,8 @@ function home(){
  const alternate=other&&other.phase!=='done'
  $('welcome').innerHTML=`
  <div class="homeGuides">
- <a href="output/pdf/Mahjong-pistelasku.pdf" target="_blank" rel="noopener" aria-label="Hongkongin pistelaskuopas PDF, avautuu uuteen välilehteen">Hongkongin pisteet <small>PDF</small></a>
+ <a href="output/pdf/Mahjong-pistelasku.pdf" target="_blank" rel="noopener" aria-label="Hongkongin pistelaskuopas PDF, avautuu uuteen välilehteen"><span>Hongkong<em>in pisteet</em></span><small>PDF</small></a>
+ <a href="output/pdf/Zung-Jung-pistelasku.pdf" target="_blank" rel="noopener" aria-label="Zung Jungin pistelaskuopas PDF, avautuu uuteen välilehteen"><span>Zung Jung<em>in pisteet</em></span><small>PDF</small></a>
  <button id="rulesHome">Peliohjeet</button>
  </div>
  <section class="cover">
