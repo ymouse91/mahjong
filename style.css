@@ -313,3 +313,24 @@ dialog:has(.guide) #close{position:sticky;float:right;top:12px;right:0;z-index:2
  #soloMessage{padding:1px 0 4px;font-size:12px}
  .cover:has(#continue){--d:9vh}
 }
+.guide a{color:var(--gold)}
+#otherRules{margin:0 0 8px}
+#ruleHint,#lengthHint,#replacing{font-size:14px;color:#c9e2d7}
+#ruleHint,#lengthHint{display:block}
+#rules,#length{margin-bottom:5px}
+.cover:has(#otherMatch){--d:min(13vw,10vh,120px)}
+@media(max-width:500px){
+ .ornament{letter-spacing:.13em;gap:7px;font-size:13px}
+ .homeGuides a,#rulesHome{padding:9px 7px;font-size:12px}
+ .cover .meta{white-space:normal}
+}
+@media(max-height:550px){
+ .cover:has(#otherMatch){--d:8vh}
+ .cover:has(#otherMatch) button{font-size:15px;margin-top:4px;padding:6px}
+}
+dialog:has(#rules){padding:20px 24px;max-height:92dvh}
+dialog:has(#rules) p{margin:10px 0}
+dialog:has(#rules) select{padding:8px 10px;margin:5px 0 8px}
+dialog:has(#rules) #start{margin-top:5px}
+dialog:has(#rules) #level{margin-bottom:8px}
+.guide #otherRules{margin-top:10px}

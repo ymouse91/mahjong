@@ -1,5 +1,8 @@
 const $=id=>document.getElementById(id)
-let g=JSON.parse(localStorage.getItem('hk1')||'null'),view=0,selected=-1,timer,context,muted=localStorage.mute==='yes',locked=false
+const readMatch=key=>JSON.parse(localStorage.getItem(key)||'null')
+const saveKey=match=>isZJ(match)?'zj1':'hk1'
+const initialMatch=readMatch(localStorage.lastMahjong==='zj1'?'zj1':'hk1')
+let g=initialMatch,view=0,selected=-1,timer,context,muted=localStorage.mute==='yes',locked=false
 const humanCount=()=>g?g.players.filter(p=>!p.ai).length:1
 const signed=x=>x>0?'+'+x:x
 const tiles=a=>a.map(t=>tile(t)).join('')
@@ -30,24 +33,26 @@ function resume(){$('modal').close();if(!document.body.classList.contains('home'
 function dealLabel(g){
  return 'Jako '+g.number+(g.dealLimit?'/'+g.dealLimit:'')
 }
-function start(n,minFan=3,warnings=true,difficulty='normal',dealLimit=0){
+function start(n,minFan=3,warnings=true,difficulty='normal',dealLimit=0,rules='hk'){
  document.body.classList.remove('home')
  view=0;locked=false
- g=deal({minFan,warnings,difficulty,dealLimit,dealer:0,round:0,players:Array.from({length:4},(_,i)=>({name:i<n?n===1?'Sinä':'Pelaaja '+(i+1):['','Aino','Leo','Mika'][i],ai:i>=n,pts:0}))})
+ g=deal({rules,minFan,warnings,difficulty,dealLimit:rules==='zj'?(dealLimit||16):dealLimit,dealer:0,round:0,players:Array.from({length:4},(_,i)=>({name:i<n?n===1?'Sinä':'Pelaaja '+(i+1):['','Aino','Leo','Mika'][i],ai:i>=n,pts:0}))})
  update()
 }
 function setup(force=false){
- popup(`<h2>Uusi peli</h2><p><label for="length">Pelin pituus</label>
+ popup(`<h2>Uusi peli</h2><p><label for="rules">Pelisäännöt</label>
+ <select id="rules"><option value="hk">Hongkong</option><option value="zj">Zung Jung 3.3</option></select>
+ <small id="ruleHint"></small></p><p><label for="length">Pelin pituus</label>
  <select id="length" aria-describedby="lengthHint">${[1,4,8,16,0].map(n=>`<option value="${n}" ${n===(g?.dealLimit??0)?'selected':''}>${n?n+(n===1?' jako':' jakoa'):'Perinteinen · 4 tuulikierrosta'}</option>`).join('')}</select>
  <small id="lengthHint"></small></p>
  <label for="people">Ihmispelaajia samalla laitteella</label><select id="people">${[1,2,3,4].map(n=>`<option value="${n}" ${humanCount()===n?'selected':''}>${n} + ${4-n} tekoälypelaajaa</option>`).join('')}</select>
  <fieldset id="level"><legend>Tekoälyn taso</legend>
  <div>${Object.entries(levels).map(([v,n])=>`<label><input type="radio" name="difficulty" value="${v}" ${v===(g?.difficulty??'normal')?'checked':''}><span>${n}</span></label>`).join('')}</div>
  <small id="description"></small></fieldset>
- <label for="limit">Voittoraja</label>
+ <div id="fanSetting"><label for="limit">Voittoraja</label>
  <select id="limit">${['0 · Kaikki valmiit kädet','1 · Vähintään yksi fan','3 · Vähintään kolme fania'].map(x=>`<option value="${x[0]}" ${+x[0]===(g?.minFan??3)?'selected':''}>${x}</option>`).join('')}</select>
- <label class="advice"><input type="checkbox" id="warnings" ${g?.warnings===false?'':'checked'}> Varoita riskialttiista siirroista</label>
- <p>${g&&g.phase!=='done'?'Aloittaminen korvaa nykyisen ottelun.':''} Useampi pelaaja vuorottelee samalla näytöllä.</p><button class="gold" id="start">Aloita ottelu</button>`,force)
+ </div><label class="advice"><input type="checkbox" id="warnings" ${g?.warnings===false?'':'checked'}> Varoita riskialttiista siirroista</label>
+ <p id="replacing"></p><button class="gold" id="start">Aloita ottelu</button>`,force)
  const difficulty=()=>document.querySelector('[name=difficulty]:checked').value
  $('level').onchange=()=>$('description').textContent=descriptions[difficulty()]
  $('level').onchange()
@@ -58,16 +63,32 @@ function setup(force=false){
   $('lengthHint').textContent=n===0?'Vähintään 16 jakoa. Jakaja jatkaa voiton tai tasapelin jälkeen.':n===1?'Ottelu päättyy ensimmäiseen jakoon myös tasapelissä.':'Jakaja vaihtuu joka jaossa. Myös tasapelit lasketaan mukaan.'
  }
  $('length').onchange()
- $('start').onclick=()=>{$('modal').close();start(+$('people').value,+$('limit').value,$('warnings').checked,difficulty(),+$('length').value)}
+ $('rules').value=g?.rules??'hk'
+ let oldLength=$('length').value
+ $('rules').onchange=()=>{
+  const zj=$('rules').value==='zj'
+  const previous=readMatch(zj?'zj1':'hk1')
+  $('replacing').textContent=previous&&previous.phase!=='done'?'Aloittaminen korvaa aiemman '+(zj?'Zung Jung':'Hongkong')+' -ottelun.':'Hongkong ja Zung Jung tallentuvat erikseen.'
+  $('fanSetting').hidden=zj
+  $('length').querySelector('[value="0"]').disabled=zj
+  $('length').querySelector('[value="0"]').hidden=zj
+  if(zj&&$('length').value==='0')$('length').value='16'
+  if(!zj&&oldLength==='0'&&$('length').value==='16')$('length').value='0'
+  $('length').onchange()
+  $('ruleHint').textContent=zj?'Kaikki valmiit kädet hyväksytään. Voittaja saa käden arvon kolminkertaisena.':'Valitse faniraja. Kukat ja vuodenajat ovat mukana.'
+ }
+ $('length').addEventListener('change',()=>oldLength=$('length').value)
+ $('rules').onchange()
+ $('start').onclick=()=>{$('modal').close();start(+$('people').value,+$('limit').value,$('warnings').checked,difficulty(),+$('length').value,$('rules').value)}
 }
 $('new').onclick=()=>setup()
 function guide(){
- const limit=g&&g.phase!=='done'?minimum(g):null
+ const limit=g&&!isZJ(g)&&g.phase!=='done'?minimum(g):null
  const hand=[[24,25,26],[11,12,13],[5,5,5],[2,2,2],[3,3]]
  const example=hand.map(a=>`<span class="group">${tiles(a)}</span>`).join('')
  const list=entries=>entries.map(([name,n])=>row(name,n)).join('')
  return `<article class="guide">
- <h2>Peliohjeet</h2>
+ <h2>Hongkong</h2>
  <p>Kokoa <strong>neljä ryhmää ja pari</strong>. Pari on kaksi samanlaista laattaa. Voit voittaa myös seitsemällä parilla tai kolmellatoista orvolla.</p>
  <p class="limit">${limit===null?'Uudessa pelissä valitset voittorajaksi 0, 1 tai 3 fania.':limit===0?'Ottelun voittoraja on 0 fania. Kaikki valmiit kädet kelpaavat.':'Ottelun voittoraja on '+limit+' '+(limit===1?'fan':'fania')+'.'} Fanit mittaavat käden arvoa. Saat voiton vasta, kun käsi on valmis ja fanit riittävät.</p>
  <details open><summary>Oma vuoro</summary>
@@ -135,25 +156,74 @@ function guide(){
  <p>Valitse <b>Uusi peli</b> ja ihmispelaajien määrä. Muut paikat täytetään tekoälyillä. Ihmispelaajat käyttävät samaa laitetta vuorotellen. Anna laite nimetylle pelaajalle ennen kuin painat <b>Näytä käsi</b>.</p>
  <p>Kaikki tekoälyt pelaavat samalla tasolla. Helppo suosii pareja ja suoria. Normaali arvioi käden valmistumista ja fanipisteitä. Vaikea ennakoi myös nostoja ja vastustajien tarpeita.</p>
  <p>Valinnaiset varoitukset huomauttavat esimerkiksi voiton ohittamisesta tai neljännen ryhmän avaamisesta liian vähillä faneilla. Voit palata harkitsemaan tai valita <b>Tee silti</b>.</p>
- <p>Ottelu tallentuu automaattisesti tähän selaimeen. Palaa alkuun napauttamalla pelipöydän Mahjong-otsikkoa ja valitse <b>Jatka peliä</b>. Uuden ottelun aloittaminen korvaa vanhan tallennuksen.</p>
+ <p>Ottelu tallentuu automaattisesti tähän selaimeen. Palaa alkuun napauttamalla pelipöydän Mahjong-otsikkoa ja valitse <b>Jatka · Hongkong</b>. Uusi ottelu korvaa vain saman sääntöversion tallennuksen.</p>
  </details></article>`
 }
-$('help').onclick=()=>popup(guide())
+function zjGuide(){
+ const sections=[
+ ['Peruskuviot','sequences closed middle mixed pure gates'],
+ ['Tuulet ja lohikäärmeet','value smallDragons bigDragons wind2 wind3 windPair wind4 honors'],
+ ['Kolmoset ja kongit','allPungs hidden2 hidden3 hidden4 kong1 kong2 kong3 kong4'],
+ ['Samat ja peräkkäiset ryhmät','identical2 double identical3 identical4 across similarPair similar straight run3 run4'],
+ ['Ykköset ja yhdeksiköt','edgeMixed edgePure outerMixed outerPure'],
+ ['Voittotapa','finalDraw finalDiscard supplement rob heaven earth'],
+ ['Erikoiskädet','orphans pairs']
+ ]
+ return `<article class="guide"><h2>Zung Jung</h2>
+ <p class="limit"><b>Jokainen valmis käsi voi voittaa.</b> Kerää neljä ryhmää ja pari, seitsemän paria tai kolmetoista orpoa. Ilman pistekuvioita käsi on yhden pisteen arvoinen.</p>
+ <details open><summary>Oma vuoro</summary>
+ <p>Jakaja eli itä aloittaa. Peli nostaa laatan automaattisesti. Valitse laatta ja paina <b>Heitä</b> tai napauta sitä uudelleen. Voita painamalla <b>Mahjong</b>.</p>
+ <p>Pelissä on 136 laattaa ilman kukkia ja vuodenaikoja. Muurin laskuri näyttää jäljellä olevat nostot. 14 laattaa jää varalle. Jakaja vaihtuu aina, myös tasapelissä. Valitse 1, 4, 8 tai 16 jakoa. Eniten pisteitä kerännyt voittaa.</p></details>
+ <details><summary>Laatat ja poimiminen</summary>
+ <div class="sample">${tiles([0,9,18,27,28,29,30,31,32,33])}</div>
+ <p>Kolikot, bambut ja merkit ovat numeromaita. Lintu on bambujen ykkönen. Arvolaatat ovat tuulet E, S, W, N sekä lohikäärmeet R, G ja kehystetty W. Oma tuuli näkyy nimesi vieressä. Kierrostuulesta ei saa pisteitä.</p>
+ <p>Voit poimia vain viimeisen poisheiton. <b>Chow</b> on kolme peräkkäistä numeroa samaa maata, ja laatan saat vain edeltävältä pelaajalta. <b>Pung</b> on kolme samaa, <b>kong</b> neljä. Niihin voit ottaa laatan keneltä tahansa. Poimittu ryhmä jää avoimeksi. Heitä yksi laatta, kongin jälkeen vasta korvausnoston jälkeen.</p>
+ <p>Voittoon saa ottaa laatan keneltä tahansa myös suoraan tai pariin. Voitto ohittaa muut huudot, sitten pung ja kong ohittavat chow’n. Tasatilanteessa lähin vuorojärjestyksessä voittaa. Viimeisen poisheiton saa vain voittoon.</p>
+ <p>Oman noston jälkeen voit ilmoittaa neljä samaa suljetuksi kongiksi tai täydentää avoimen pungin kongiksi. Vastustaja voi ryöstää täydennyslaatan voittoon. Suljettua kongia ei voi ryöstää.</p></details>
+ <details><summary>Pisteet ja maksut</summary>
+ <p>Valitaan arvokkain yksittäinen ryhmittely. Eri sarjojen pisteet lasketaan yhteen. Samasta sarjasta, kuten tuulikuvioista, kongien määristä tai piilokolmosista, saa vain parhaan bonuksen. Oma tuuli ja jokainen lohikäärmekolmonen antavat lisäksi kukin 10 pistettä.</p>
+ <div class="example">${[[31,31,31],[32,32,32],[0,1,2],[11,12,13],[33,33]].map(a=>'<span class="group">'+tiles(a)+'</span>').join('')}</div>
+ <p>Esimerkiksi kaksi avointa lohikäärmekolmosta ja kolmannen pari tuottavat tässä 40 + 10 + 10 eli 60 pistettä. Voittaja saa 3 × 60 eli 180 pistettä.</p>
+ <p>Yhdistelmän katto on 320 pistettä. Jos yksittäinen kuvio on vähintään 320 pisteen arvoinen, vain arvokkain tällainen kuvio lasketaan.</p>
+ <p><b>Oma nosto</b> tai enintään 25 pisteen käsi jakaa maksut tasan. Kukin maksaa käden arvon. Oman noston perusteella ei tule erillistä pistebonusta.</p>
+ <p><b>Voitto poisheitolla</b> yli 25 pisteen kädellä tarkoittaa, että kaksi muuta maksaa 25 kumpikin ja vastuupelaaja loput. Esimerkin 180 pisteestä hänen osuutensa on 130. Kongin ryöstö käsitellään poisheittona.</p>
+ <p><b>Maksuvastuu.</b> Tarkastelu alkaa voittajan edellisestä poisheitosta, se mukaan lukien. Ensimmäisenä saman laatan tuona aikana heittänyt vastaa lisämaksusta. Jos se oli voittaja itse, kaikki maksavat yhtä paljon. Tasapelissä kukaan ei maksa.</p></details>
+ <details><summary>Kaikki 44 pistekuviota</summary>
+ ${sections.map(([name,keys])=>'<h3>'+name+'</h3>'+keys.split(' ').map(k=>row(...zjPatterns[k])).join('')).join('')}
+ <p>Kong lasketaan myös kolmoseksi. Poisheitolla valmistuva kolmonen on avoin. Voitto poisheitolla ei kuitenkaan vie suljetun käden pisteitä. Erikoiskädet eivät saa suljetun käden pisteitä.</p>
+ <p>Seitsemässä parissa neljä samaa voi olla kaksi paria. Kolmessatoista orvossa on jokaisen maan 1 ja 9, kaikki seitsemän arvolaattaa ja yksi näistä uudelleen. Yhdeksän porttia edellyttää, että kädessä on ennen voittoa 1112345678999 samaa maata ja voittolaatta on samaa maata.</p>
+ <p>Taivaan siunaus tarkoittaa voittoa idän alkuperäisillä 14 laatalla. Maan siunaus tarkoittaa voittoa idän ensimmäisellä poisheitolla. Kumpikaan ei päde kongin jälkeen.</p></details>
+ <p>Alan Kwan · Zung Jung 3.3 · <a target="_blank" rel="noopener" href="https://www.zj-mahjong.info/zj33_rules_eng.html">Säännöt</a> · <a target="_blank" rel="noopener" href="https://www.zj-mahjong.info/zj33_patterns_eng.html">Pistekuviot</a></p></article>`
+}
+function openRules(zj=isZJ(g)){
+ popup((zj?zjGuide():guide())+'<button id="otherRules" class="gold">'+(zj?'Hongkongin ohjeet':'Zung Jungin ohjeet')+'</button>')
+ $('otherRules').onclick=()=>openRules(!zj)
+}
+function valueLabel(s){return isZJ(g)?s.points+' p':s.fan+' fan'}
+function breakdown(r){
+ if(!isZJ(g))return r.items.map(([n,v])=>row(n,v+' fan')).join('')+row('Yhteensä · '+r.fan+' fan','Perusmaksu '+r.base)
+ return r.items.map(([n,v])=>row(n,v+' p')).join('')+
+ (r.raw>r.points?row('Pistekatto',r.raw+' → '+r.points):'')+
+ row('Käden arvo',r.points+' p')+row('Voittajalle','3 × '+r.points+' = '+3*r.points+' p')+
+ (r.points>25&&r.responsible!=null?row('Lisämaksun maksaa',g.players[r.responsible].name):'<p>Kaikki maksavat yhtä paljon.</p>')
+}
+
+$('help').onclick=()=>openRules()
 function row(name,value){return `<div class="row"><span>${name}</span><b>${value}</b></div>`}
 function result(){
  let r=g.result,done=g.phase==='done',p=g.players[r.i]
  let ranking=[...g.players].sort((a,b)=>b.pts-a.pts)
  popup(`<h2>${done?'Ottelun tulokset':p?p.name+' · Mahjong!':'Tasapeli'}</h2>`+
  (done?ranking.map(x=>row(x.name,x.pts)).join(''): (p?`
- <p>${r.from===null?'Oma nosto':'Poisheittäjä · '+g.players[r.from].name}</p>
+ <p>${r.from===null?'Oma nosto':(r.rob?'Kongin ryöstö · ':'Poisheittäjä · ')+g.players[r.from].name}</p>
  <div class="won">${tiles(r.hand)} ${tiles(p.m.flatMap(m=>m.tiles))}</div><div class="won">${tiles(p.f)}</div>
- ${r.items.map(([n,v])=>row(n,v+' fan')).join('')}${row('Yhteensä · '+r.fan+' fan','Perusmaksu '+r.base)}`:`<p>Muuri tyhjeni. ${lastDeal(g)?'Ottelu päättyi.':g.dealLimit?'Jakaja vaihtuu.':'Jakaja jatkaa.'}</p>`)+
+ ${breakdown(r)}`:`<p>Muuri tyhjeni. ${lastDeal(g)?'Ottelu päättyi.':g.dealLimit?'Jakaja vaihtuu.':'Jakaja jatkaa.'}</p>`)+
  '<h3>Pisteet</h3>'+g.players.map((x,j)=>row(x.name,signed(r.delta[j])+' → '+x.pts)).join(''))+
  `<button id="next" class="gold">${done?'Alkuun':lastDeal(g)?'Lopputulokset':'Seuraava jako'}</button>`,true)
  $('next').onclick=()=>{if(done)return home();$('modal').close();g=nextDeal(g);locked=humanCount()>1;update()}
 }
 function update(){
- localStorage.setItem('hk1',JSON.stringify(g));selected=-1;clickSound()
+ localStorage.setItem(saveKey(g),JSON.stringify(g));localStorage.lastMahjong=saveKey(g);selected=-1;clickSound()
  if(humanCount()>1&&(g.players[g.turn].ai||g.turn!==view))locked=true
  render()
 }
@@ -171,7 +241,7 @@ function render(){
  $('reveal').onclick=()=>{view=g.turn;locked=false;resume()};return
  }
  let mine=g.players[view],active=g.players[g.turn],play=!active.ai&&g.phase==='play'
- $('round').innerHTML=`<span>${winds[g.round]}${g.dealLimit?'':' · '+(g.dealer+1)+'/4'}</span><i></i>${dealLabel(g)} · ${minimum(g)} fan`
+ $('round').innerHTML=isZJ(g)?`<span>Zung Jung</span><i></i>${dealLabel(g)}` :`<span>${winds[g.round]}${g.dealLimit?'':' · '+(g.dealer+1)+'/4'}</span><i></i>${dealLabel(g)} · ${minimum(g)} fan`
  const canPick=g.phase==='claim'&&g.turn===view&&!active.ai&&!g.offer.rob
  let board=''
  for(let k=0;k<4;k++){
@@ -192,13 +262,13 @@ function render(){
  }else if(play){
  status=selected<0?'Valitse poistettava laatta':label(mine.h[selected])
  let s=g.drawn===null?null:score(g,view)
- if(wins(g,s))buttons.push(['Mahjong · '+s.fan+' fan',()=>finish(g,view,s)])
+ if(wins(g,s))buttons.push(['Mahjong · '+valueLabel(s),()=>finish(g,view,s)])
  else if(s)status='Vain '+s.fan+' fan · tarvitset '+minimum(g)
  for(let t of kongs(g))buttons.push(['Kong '+tile(t),()=>kong(g,t),false,{kong:t}])
  buttons.push(['Heitä',()=>discard(g,selected),selected<0,{discard:selected}])
  }else{
  status=g.players[g.offer.from].name+(g.offer.rob?' · Kong ':' heitti ')+tile(g.offer.t)+' · '+(g.queue[0].opts.length>1?'Valitse ryhmä':'Voit poimia laatan')
- g.queue[0].opts.forEach(o=>buttons.push([o.s?'Mahjong · '+o.s.fan+' fan':'Poimi · '+o.type+' '+tiles(sort([...o.use,g.offer.t])),()=>claim(g,o),false,{opt:o}]))
+ g.queue[0].opts.forEach(o=>buttons.push([o.s?'Mahjong · '+valueLabel(o.s):'Poimi · '+o.type+' '+tiles(sort([...o.use,g.offer.t])),()=>claim(g,o),false,{opt:o}]))
  buttons.push(['Ohita',()=>claim(g,null),false,{skip:true}])
  }
  $('actions').innerHTML=`<div id="me">${badge(view)}<div class="extras">${exposed(mine)}</div></div><div id="prompt"><span role="status">${status}</span>${buttons.map(([html,fn,off],i)=>`<button class="${i===0?'gold':''}" ${off?'disabled':''}>${html}</button>`).join('')}</div>`
@@ -244,7 +314,7 @@ fit()
 const levels={easy:'Helppo',normal:'Normaali',hard:'Vaikea'}
 const descriptions={
  easy:'Suosii pareja, kolmosia ja suoria.',
- normal:'Arvioi käden valmistumista, saatavilla olevia laattoja ja fanipisteitä.',
+ normal:'Arvioi käden valmistumista, saatavilla olevia laattoja ja pisteitä.',
  hard:'Ennakoi nostoja ja arvioi myös, mitä laattoja vastustajat saattavat tarvita.'
 }
 function home(){
@@ -252,22 +322,28 @@ function home(){
  $('modal').close()
  document.body.classList.add('home')
  const saved=g&&g.phase!=='done'
+ const other=readMatch(isZJ(g)?'hk1':'zj1')
+ const alternate=other&&other.phase!=='done'
  $('welcome').innerHTML=`
  <div class="homeGuides">
- <a href="output/pdf/Mahjong-pistelasku.pdf" target="_blank" rel="noopener" aria-label="Pistelaskuopas PDF, avautuu uuteen välilehteen">Pistelaskuopas <small>PDF</small></a>
+ <a href="output/pdf/Mahjong-pistelasku.pdf" target="_blank" rel="noopener" aria-label="Hongkongin pistelaskuopas PDF, avautuu uuteen välilehteen">Hongkongin pisteet <small>PDF</small></a>
  <button id="rulesHome">Peliohjeet</button>
  </div>
  <section class="cover">
- <h1>Mahjong</h1><div class="ornament">Hongkong</div>
+ <h1>Mahjong</h1><div class="ornament">Hongkong · Zung Jung</div>
  <div class="displayTiles" aria-hidden="true">${[9,4,31,25,32].map((t,j)=>`<div style="--j:${j-2}">${tile(t)}</div>`).join('')}</div>
- ${saved?'<button id="continue" class="primary">Jatka peliä</button>':''}
+ ${saved?`<button id="continue" class="primary">Jatka · ${isZJ(g)?'Zung Jung':'Hongkong'}</button>`:''}
+ ${alternate?`<button id="otherMatch" class="secondary">Jatka · ${isZJ(other)?'Zung Jung':'Hongkong'}</button>`:''}
  <button id="begin" class="${saved?'secondary':'primary'}">Mahjong · 4 pelaajaa</button><button id="soloBegin" class="secondary">Mahjong-pasianssi</button>
- <div class="meta">${saved?dealLabel(g)+' · '+minimum(g)+' fan'+(humanCount()<4?' · '+levels[g.difficulty??'easy']:''):'Hongkong  ◆  Pasianssi'}</div>
+ <div class="meta">${saved?dealLabel(g)+' · '+(isZJ(g)?'Zung Jung':minimum(g)+' fan')+(humanCount()<4?' · '+levels[g.difficulty??'easy']:''):'4 pelaajaa  ◆  0–3 tekoälyä'}</div>
  </section>`
  $('begin').onclick=()=>setup()
  $('soloBegin').onclick=openSolitaire
  $('rulesHome').onclick=()=>$('help').click()
- if(saved)$('continue').onclick=()=>{
+ if(saved)$('continue').onclick=()=>continueGame(g)
+ if(alternate)$('otherMatch').onclick=()=>continueGame(other)
+ function continueGame(match){
+  g=match;view=0;selected=-1;localStorage.lastMahjong=saveKey(g)
   document.body.classList.remove('home')
   locked=humanCount()>1
   render()

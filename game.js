@@ -11,6 +11,11 @@ function score(g,i,extra=null,rob=false){
  const suits=new Set(all.filter(t=>t<27).map(suit)), honors=all.some(t=>t>=27)
  let best=null
  function evaluate(groups,pair,special){
+  if(isZJ(g)){
+   const result=zjScore(g,i,extra,rob,hand,groups,pair,special)
+   if(!best||result.points>best.points)best=result
+   return
+  }
   let items=[]
   const add=(name,n)=>items.push([name,n])
   if(self){
@@ -52,8 +57,8 @@ function score(g,i,extra=null,rob=false){
   if(!best||fan>best.fan)best={items,fan,base:values[Math.min(10,fan)],hand,groups,pair}
  }
  if(!p.m.length){
-  if([0,8,9,17,18,26,27,28,29,30,31,32,33].every(t=>hand.includes(t))&&new Set(hand).size===13)evaluate([],null,['Kolmetoista orpoa',13])
-  if(hand.every(t=>count(hand,t)%2===0))evaluate([],null,['Seitsemän paria',5])
+  if([0,8,9,17,18,26,27,28,29,30,31,32,33].every(t=>hand.includes(t))&&new Set(hand).size===13)evaluate([],null,['Kolmetoista orpoa',13,'orphans'])
+  if(hand.every(t=>count(hand,t)%2===0))evaluate([],null,['Seitsemän paria',5,'pairs'])
  }
  function split(a,sets,pair){
   if(!a.length)return evaluate(sets,pair)
@@ -70,15 +75,20 @@ function score(g,i,extra=null,rob=false){
  return best
 }
 function deal(previous){
- const g={...previous,players:previous.players.map(({name,ai,pts})=>({name,ai,pts,h:[],m:[],d:[],f:[]})),wall:Array.from({length:144},(_,i)=>i<136?i%34:i-102),called:false,result:null,offer:null,last:null,queue:[],number:(previous.number||0)+1}
- for(let i=143;i;i--){let j=Math.floor(Math.random()*(i+1));[g.wall[i],g.wall[j]]=[g.wall[j],g.wall[i]]}
+ const g={...previous,players:previous.players.map(({name,ai,pts})=>({name,ai,pts,h:[],m:[],d:[],f:[]})),discards:[],wall:Array.from({length:isZJ(previous)?136:144},(_,i)=>i<136?i%34:i-102),called:false,result:null,offer:null,last:null,queue:[],number:(previous.number||0)+1}
+ for(let i=g.wall.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[g.wall[i],g.wall[j]]=[g.wall[j],g.wall[i]]}
+ if(isZJ(g))g.reserve=g.wall.splice(0,14)
  for(let p of g.players){while(p.h.length<13)take(g,p);sort(p.h)}
  draw(g,g.dealer)
  return g
 }
 function take(g,p,back=false){
  while(g.wall.length){
-  let t=back?g.wall.shift():g.wall.pop()
+  let t
+  if(back&&isZJ(g)){
+   t=g.reserve.shift()
+   g.reserve.push(g.wall.shift())
+  }else t=back?g.wall.shift():g.wall.pop()
   if(t<34){p.h.push(t);g.replacement=back;return t}
   p.f.push(t);back=true
  }
@@ -90,19 +100,25 @@ function draw(g,i,back=false){
 }
 function finish(g,i,result){
  let delta=[0,0,0,0],from=g.offer?.from??null
+ const responsible=isZJ(g)&&i!==null?zjResponsible(g,i):from
  if(i!==null)for(let j=0;j<4;j++)if(j!==i){
-  delta[j]=-result.base*(from===null||from===j?2:1);delta[i]-=delta[j]
+  if(isZJ(g)){
+   const base=result.points
+   delta[j]=responsible===null||base<=25?-base:j===responsible?50-3*base:-25
+  }else delta[j]=-result.base*(from===null||from===j?2:1)
+  delta[i]-=delta[j]
  }
  g.players.forEach((p,j)=>p.pts+=delta[j])
- g.phase='end';g.result={...result,i,from,delta}
+ g.phase='end';g.result={...result,i,from,responsible,rob:!!g.offer?.rob,delta}
 }
 function lastDeal(g){
+ if(isZJ(g))return g.number>=(g.dealLimit||16)
  if(g.dealLimit)return g.number>=g.dealLimit
  return g.round===3&&g.dealer===3&&g.result.i!==null&&g.result.i!==g.dealer
 }
 function nextDeal(g){
  if(lastDeal(g))return {...g,phase:'done'}
- if(g.dealLimit||(g.result.i!==null&&g.result.i!==g.dealer)){
+ if(isZJ(g)||g.dealLimit||(g.result.i!==null&&g.result.i!==g.dealer)){
   g.dealer=(g.dealer+1)%4
   if(!g.dealer)g.round++
  }
@@ -150,6 +166,7 @@ function claim(g,opt){
 }
 function discard(g,index){
  let p=g.players[g.turn],t=p.h.splice(index,1)[0]
+ if(isZJ(g))g.discards.push({from:g.turn,t})
  sort(p.h);p.d.push(t);g.last=g.turn;offer(g,t)
 }
 function kongs(g){
@@ -164,7 +181,7 @@ function kong(g,t){
 function bot(g){
  let i=g.turn,p=g.players[i],h=p.h
  const advanced=['normal','hard'].includes(g.difficulty)
- const valuable=t=>t>=31||t===27+seat(g,i)||t===27+g.round
+ const valuable=t=>t>=31||t===27+seat(g,i)||(!isZJ(g)&&t===27+g.round)
  if(g.phase==='claim'){
   let o=g.queue[0].opts[0],t=g.offer.t
   if(advanced)return claim(g,o.s?o:plan(g))
@@ -182,8 +199,8 @@ function bot(g){
 
 
 // Old saves used a fixed three-fan minimum.
-const minimum=g=>g.minFan??3
-const wins=(g,s)=>s!=null&&s.fan>=minimum(g)
+const minimum=g=>isZJ(g)?0:g.minFan??3
+const wins=(g,s)=>s!=null&&(isZJ(g)?s.points>=1:s.fan>=minimum(g))
 
 // Evaluate ordinary draws without looking at the wall or opponents' hands.
 function prospects(g,i,h,m){
@@ -195,8 +212,8 @@ function prospects(g,i,h,m){
   if(count(visible,t)>=4)continue
   const s=score(state,i,t)
   if(!s)continue
-  best=Math.max(best,s.fan)
-  if(s.fan+1>=minimum(g))winning.push(t)
+  best=Math.max(best,s.points??s.fan)
+  if(isZJ(g)||s.fan+1>=minimum(g))winning.push(t)
  }
  return {best,winning}
 }
@@ -284,7 +301,7 @@ function plan(g){
   for(const t of x.d)left[t]--
   for(const m of x.m)for(const t of m.tiles)left[t]--
  }
- const valuable=t=>Number(t>=31)+Number(t===27+seat(g,i))+Number(t===27+g.round)
+ const valuable=t=>Number(t>=31)+Number(t===27+seat(g,i))+Number(!isZJ(g)&&t===27+g.round)
  const risk=t=>others.reduce((sum,x)=>{
   const shown=x.m.flatMap(m=>m.tiles), suits=new Set(shown.filter(a=>a<27).map(suit))
   const sameSuit=suits.size===1&&suits.has(suit(t))&&x.m.length>=2
@@ -294,7 +311,7 @@ function plan(g){
  },0)
  function potential(h,m){
   const all=h.concat(m.flatMap(a=>a.tiles))
-  let fan=Number(!m.some(a=>!a.hidden))+Number(!p.f.length)+p.f.filter(t=>(t-34)%4===seat(g,i)).length
+  let fan=Number(!m.some(a=>!a.hidden))+Number(!isZJ(g)&&!p.f.length)+p.f.filter(t=>(t-34)%4===seat(g,i)).length
   const suits=[0,0,0]
   for(const t of all)if(t<27)suits[suit(t)]++
   const off=suits.reduce((a,b)=>a+b,0)-Math.max(...suits)
@@ -317,10 +334,10 @@ function plan(g){
    if(!left[t])continue
    if(!d){
     const s=score(preview,i,t)
-    if(!s||s.fan+1<minimum(g))continue
+    if(!s||(!isZJ(g)&&s.fan+1<minimum(g)))continue
     const weight=wins(g,s)?1:.35
     outs+=left[t]*weight
-    points+=left[t]*weight*Math.min(10,s.fan)
+    points+=left[t]*weight*Math.min(10,isZJ(g)?Math.sqrt(s.points):s.fan)
    }else if(h.some(x=>x===t||(t<27&&suit(t)===suit(x)&&Math.abs(t-x)<=2))){
     usable+=left[t]
     if(hard&&distance([...h,t],m.length)<d)outs+=left[t]
@@ -328,7 +345,7 @@ function plan(g){
   }
   const fan=potential(h,m)
   const defense=hard&&drop!=null?risk(drop)*(g.wall.length<25?1.7:.5):0
-  return -22*d+Math.min(fan,minimum(g))*3+fan*.55+usable*.09+
+  return -22*d+Math.min(fan,isZJ(g)?2:minimum(g))*3+fan*.55+usable*.09+
    (d?Math.min(14,outs*.4):outs?15+outs*2+points*.28:-30)-defense
  }
  function best(h,m){
@@ -351,3 +368,100 @@ function plan(g){
  return choice
 }
 
+
+// Zung Jung v3.3, Alan Kwan. Rule references and credits in the in-game guide.
+// Keys double as the identifiers used by the scoring tests and guide.
+function isZJ(g){return g?.rules==='zj'}
+const zjPatterns={
+ sequences:['Neljä suoraa',5],closed:['Suljettu tavallinen käsi',5],middle:['Vain numeroita 2–8',5],
+ mixed:['Yksi maa ja arvolaattoja',40],pure:['Vain yksi maa',80],gates:['Yhdeksän porttia',480],
+ value:['Oman tuulen tai lohikäärmeen kolmonen, kukin',10],
+ smallDragons:['Kaksi lohikäärmekolmosta ja kolmannen pari',40],bigDragons:['Kolme lohikäärmekolmosta',130],
+ wind2:['Kaksi tuulikolmosta ja kolmannen pari',30],wind3:['Kolme tuulikolmosta',120],windPair:['Kolme tuulikolmosta ja neljännen pari',320],wind4:['Neljä tuulikolmosta',400],honors:['Vain arvolaattoja',320],
+ allPungs:['Neljä kolmosta',30],hidden2:['Kaksi piilokolmosta',5],hidden3:['Kolme piilokolmosta',30],hidden4:['Neljä piilokolmosta',125],
+ kong1:['Yksi kong',5],kong2:['Kaksi kongia',20],kong3:['Kolme kongia',120],kong4:['Neljä kongia',480],
+ identical2:['Kaksi samaa suoraa',10],double:['Kaksi eri paria samanlaisia suoria',60],identical3:['Kolme samaa suoraa',120],identical4:['Neljä samaa suoraa',480],
+ across:['Sama suora kaikissa kolmessa maassa',35],similarPair:['Sama numero kahdessa maassa kolmosena ja kolmannessa parina',30],similar:['Sama kolmonen kolmessa maassa',120],
+ straight:['Suorat 123, 456 ja 789 samassa maassa',40],run3:['Kolme peräkkäistä kolmosta samassa maassa',100],run4:['Neljä peräkkäistä kolmosta samassa maassa',200],
+ edgeMixed:['Jokaisessa ryhmässä ja parissa 1, 9 tai arvolaatta',40],edgePure:['Jokaisessa ryhmässä ja parissa 1 tai 9',50],outerMixed:['Vain ykkösiä, yhdeksikköjä ja arvolaattoja',100],outerPure:['Vain ykkösiä ja yhdeksikköjä',400],
+ finalDraw:['Viimeinen nosto',10],finalDiscard:['Viimeinen poisheitto',10],supplement:['Voitto kongin korvausnostolla',10],rob:['Kongin ryöstö',10],
+ heaven:['Taivaan siunaus',155],earth:['Maan siunaus',155],orphans:['Kolmetoista orpoa',160],pairs:['Seitsemän paria',30]
+}
+function zjScore(g,i,extra,rob,hand,groups,pair,special){
+ const p=g.players[i],self=extra===null,win=self?p.h.at(-1):extra
+ const sets=groups.concat(p.m.map(x=>x.tiles)),all=hand.concat(p.m.flatMap(x=>x.tiles))
+ const numbered=all.filter(t=>t<27),oneSuit=new Set(numbered.map(suit)).size===1
+ const honors=numbered.length!==all.length,edge=t=>t>=27||t%9===0||t%9===8
+ const scored=[]
+ const add=(code,custom)=>{const [name,n]=zjPatterns[code];scored.push([custom||name,n])}
+ if(!g.wall.length&&!rob)add(self?'finalDraw':'finalDiscard')
+ if(self&&g.replacement)add('supplement')
+ if(rob)add('rob')
+ if(!g.called&&!rob){
+  if(self&&i===g.dealer&&!p.d.length)add('heaven')
+  if(!self&&i!==g.dealer&&g.discards?.length===1&&g.discards[0].from===g.dealer)add('earth')
+ }
+ if(!numbered.length)add('honors')
+ if(oneSuit)add(honors?'mixed':'pure')
+ if(!all.some(edge))add('middle')
+ if(special)add(special[2])
+ else{
+  const triplet=a=>a[0]===a[1]
+  const seq=sets.filter(a=>!triplet(a)).map(a=>a[0])
+  const pung=sets.filter(triplet).map(a=>a[0])
+  if(!seq.length)add('allPungs')
+  if(!pung.length)add('sequences')
+  if(p.m.every(m=>m.hidden))add('closed')
+  if(!p.m.length&&oneSuit&&!honors){
+   const before=hand.slice();remove(before,win)
+   if(before.map(t=>t%9+1).join('')==='1112345678999')add('gates')
+  }
+  for(const t of pung){
+   if(t===27+seat(g,i))add('value','Oma tuuli')
+   if(t>=31)add('value',dragons[t-31]+' lohikäärme')
+  }
+  const dragonsN=pung.filter(t=>t>=31).length,ws=pung.filter(t=>t>=27&&t<31).length
+  if(dragonsN===3)add('bigDragons')
+  else if(dragonsN===2&&pair>=31)add('smallDragons')
+  const windPair=pair>=27&&pair<31
+  if(ws===4)add('wind4')
+  else if(ws===3)add(windPair?'windPair':'wind3')
+  else if(ws===2&&windPair)add('wind2')
+  // Only an incoming discard which must complete a triplet exposes it.
+  const exposed=!self&&pair!==win&&!groups.some(a=>!triplet(a)&&a.includes(win))
+  const hidden=groups.filter(triplet).length+p.m.filter(m=>m.hidden).length-Number(exposed)
+  if(hidden>=2)add('hidden'+hidden)
+  const k=sets.filter(a=>a.length===4).length
+  if(k)add('kong'+k)
+  const freq=[...new Set(seq)].map(t=>count(seq,t))
+  const max=Math.max(0,...freq)
+  if(max>=2)add(freq.filter(n=>n===2).length===2?'double':'identical'+max)
+  const across=a=>a.some(t=>t<9&&a.includes(t+9)&&a.includes(t+18))
+  if(across(seq))add('across')
+  if(across(pung))add('similar')
+  else if(pair<27&&across([...pung,pair]))add('similarPair')
+  if(seq.some(t=>t%9===0&&seq.includes(t+3)&&seq.includes(t+6)))add('straight')
+  const consecutive=n=>pung.some(t=>t<27&&t%9<=9-n&&Array.from({length:n},(_,j)=>t+j).every(x=>pung.includes(x)))
+  if(consecutive(4))add('run4')
+  else if(consecutive(3))add('run3')
+ }
+ if(!special||special[2]!=='orphans'){
+  if(all.every(edge))add(honors?'outerMixed':'outerPure')
+  else if(!special&&edge(pair)&&sets.every(a=>a.some(edge)))add(honors?'edgeMixed':'edgePure')
+ }
+ if(!scored.length)scored.push(['Käsi ilman pistekuvioita',1])
+ const highest=scored.reduce((a,b)=>a[1]>=b[1]?a:b)
+ const items=highest[1]>=320?[highest]:scored
+ const raw=items.reduce((sum,x)=>sum+x[1],0)
+ const points=highest[1]>=320?highest[1]:Math.min(320,raw)
+ return {items,points,raw,base:points,hand,groups,pair}
+}
+function zjResponsible(g,i){
+ if(!g.offer)return null
+ const history=g.discards||[]
+ let start=history.length-1
+ while(start>=0&&history[start].from!==i)start--
+ const first=history.slice(Math.max(start,0)).find(d=>d.t===g.offer.t)
+ if(first?.from===i)return null
+ return first?.from??g.offer.from
+}
